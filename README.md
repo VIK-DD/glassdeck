@@ -156,9 +156,13 @@ Glassdeck lets a phone control your PC, so the server is strict about who can as
 
 - **A fixed set of actions.** The phone refers to apps, devices and buttons by id only — it can never
   send a path or a command. Every value (volume, target, device) is validated on the PC.
-- **One-time PIN pairing.** The PIN rotates after every use and after 5 wrong guesses. Pairing gives
-  the phone a 256-bit token in an `HttpOnly`, `SameSite=Strict` cookie.
-- **Cross-site requests blocked.** Every action needs a custom header and a matching origin.
+- **One-time PIN pairing.** The PIN rotates after every use and after 5 wrong guesses, and each run of
+  wrong guesses pauses pairing (30 s, doubling up to 15 min), so guessing it would take months.
+  **Reset pairing** on the PC lifts the pause. Pairing gives the phone a 256-bit token in an `HttpOnly`,
+  `SameSite=Strict` cookie.
+- **Cross-site requests blocked.** Every action needs a custom header and a matching origin, and the
+  server only answers requests addressed to an IP address or the PC's own name, which stops DNS
+  rebinding from a web page.
 - **Locked-down Electron.** Sandboxed window, context isolation, no Node in the page, validated IPC.
 
 > ⚠️ Traffic on your local network is plain http. Use Glassdeck on a network you trust, like your home Wi-Fi.

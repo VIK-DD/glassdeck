@@ -1,8 +1,9 @@
+import { request as httpRequest } from 'node:http';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDeckServer, type LaunchResult, type PcControl } from '../../electron/deckServer';
+import { createDeckServer, isAllowedHost, type LaunchResult, type PcControl } from '../../electron/deckServer';
 import type { PinCheck } from '../../electron/pinGuard';
 import { OBS_OFFLINE } from '../../src/core';
 
@@ -36,7 +37,7 @@ beforeEach(async () => {
     getPcState: () => ({ media: null, audio: null, system: null, obs: OBS_OFFLINE }),
     getToken: () => TOKEN,
     isValidToken: (token) => token === TOKEN,
-    checkPin: (pin): PinCheck => (pin === '123456' ? 'accepted' : 'rejected'),
+    checkPin: (pin): PinCheck => (pin === '123456' ? 'accepted' : pin === '999999' ? 'locked' : 'rejected'),
     launch,
     control,
   });
@@ -164,5 +165,49 @@ describe('events', () => {
     expect(text).toContain('event: obs');
     expect(server.clientCount).toBe(1);
     await reader.cancel();
+  });
+});
+
+/** Raw request with an explicit Host header (fetch does not let a page or test pick it). */
+function rawStatus(path: string, host: string, method = 'GET'): Promise<number> {
+  const url = new URL(base);
+  return new Promise((resolve, reject) => {
+    const req = httpRequest(
+      { hostname: url.hostname, port: url.port, path, method, headers: { host, 'x-deck-client': '1' } },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      },
+    );
+    req.on('error', reject);
+    req.end();
+  });
+}
+
+describe('DNS rebinding', () => {
+  it('refuses requests addressed to a foreign domain name', async () => {
+    expect(await rawStatus('/', 'attacker.example:4460')).toBe(421);
+    expect(await rawStatus('/api/pair', 'attacker.example', 'POST')).toBe(421);
+  });
+
+  it('serves requests addressed to an IP or localhost', async () => {
+    expect(await rawStatus('/', '192.168.0.2:4460')).toBe(200);
+    expect(await rawStatus('/', 'localhost:4460')).toBe(200);
+  });
+
+  it('accepts IP literals, localhost and the PC name only', () => {
+    for (const host of ['192.168.0.2:4460', '10.0.0.5', '[fe80::1]:4460', 'localhost', 'MY-PC:4460', 'my-pc.local'])
+      expect(isAllowedHost(host, 'my-pc')).toBe(true);
+    for (const host of [undefined, '', 'evil.example', 'my-pc.evil.example', '192.168.0.2.nip.io', 'localhost.evil'])
+      expect(isAllowedHost(host, 'my-pc')).toBe(false);
+  });
+});
+
+describe('pairing lockout', () => {
+  it('answers 429 pin-locked while pairing is paused', async () => {
+    const response = await post('/api/pair', { pin: '999999' });
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: 'pin-locked' });
+    expect(response.headers.get('set-cookie')).toBeNull();
   });
 });

@@ -32,7 +32,7 @@ electron/                   PC host (Node / Electron), compiled to dist-electron
   preload.ts                Exposes the DeckApi to the config window (sandboxed, contextIsolation on).
   deckServer.ts             LAN server on port 4460: phone page, pairing, SSE stream, validated commands.
   deckStore.ts              Buttons + pairing token in %APPDATA%/glassdeck/deck.json (atomic writes, corrupt-file backup).
-  pinGuard.ts               One-time 6-digit PIN, rotates after use and after 5 wrong guesses.
+  pinGuard.ts               One-time 6-digit PIN, rotates after use and after 5 wrong guesses; escalating lockout.
   appInfo.ts                App names and icons (resolves .lnk targets); opens targets via the shell.
   pc/winHelper.ts           Runs the C# helper, parses its JSON-lines events, restarts it if it exits.
   pc/systemMonitor.ts       CPU (os.cpus deltas), memory, GPU via `nvidia-smi -lms 1000`.
@@ -104,8 +104,12 @@ The phone can change things on the PC, so the server is the trust boundary:
   paths and device ids from Windows never need to be trusted from the network: targets stay on the PC,
   app ids are validated against `pid:<n>`, output ids must match a device the helper reported.
 - **Pairing.** A one-time 6-digit PIN (rotates after use and after 5 wrong guesses) exchanges for a 256-bit
-  token in an `HttpOnly; SameSite=Strict` cookie. Token comparisons are constant-time. **Reset pairing**
-  issues a new token and drops all connections.
+  token in an `HttpOnly; SameSite=Strict` cookie. Rotation alone doesn't stop a brute force, so every 5 wrong
+  guesses also pause pairing (30 s, doubling to a 15 min cap; `/api/pair` answers 429 `pin-locked`).
+  Token comparisons are constant-time. **Reset pairing** issues a new token, drops all connections and lifts
+  the pause.
+- **DNS rebinding.** Requests whose `Host` is not an IP literal, `localhost` or the PC's own name get 421, so a
+  web page that points its domain at the PC's LAN address can't talk to the server as "same origin".
 - **Cross-site requests.** POSTs need the `X-Deck-Client` header (which forces a CORS preflight the server
   never allows) and a matching `Origin` when present. Bodies are capped at 1 KB.
 - **Static files.** Only files inside the built web folder, with known types, are served. The config page is

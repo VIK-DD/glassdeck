@@ -2,6 +2,8 @@
 // state (Server-Sent Events) and accepts a fixed set of validated commands.
 // The phone refers to buttons, apps and devices by id only, so it can never make the PC run anything else.
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
+import { hostname as machineHostname } from 'node:os';
 import { readFile } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';
 import { isRecord, type PublicDeckButton } from '../src/core/deck';
@@ -92,6 +94,9 @@ export function createDeckServer(deps: DeckServerDeps) {
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
+    // DNS rebinding: a web page can point its own domain at this PC's LAN address, which would
+    // make its requests look same-origin. Phones reach the deck by IP, so other names are refused.
+    if (!isAllowedHost(req.headers.host)) return send(res, 421);
     const path = new URL(req.url ?? '/', 'http://deck.local').pathname;
     if (path.startsWith('/api/')) return handleApi(req, res, path);
     if (req.method !== 'GET') return send(res, 405);
@@ -106,6 +111,7 @@ export function createDeckServer(deps: DeckServerDeps) {
       if (body === TOO_LARGE) return send(res, 413);
       const pin = isRecord(body) && typeof body.pin === 'string' ? body.pin : '';
       const result = deps.checkPin(pin);
+      if (result === 'locked') return sendJson(res, 429, { error: 'pin-locked' });
       if (result !== 'accepted') return sendJson(res, 403, { error: result === 'reset' ? 'pin-reset' : 'wrong-pin' });
       res.setHeader(
         'Set-Cookie',
@@ -240,6 +246,24 @@ export function createDeckServer(deps: DeckServerDeps) {
       return clients.size;
     },
   };
+}
+
+/**
+ * Host header check against DNS rebinding: IP literals, localhost and this machine's own name
+ * (bare or .local) are accepted; any other domain name is not.
+ */
+export function isAllowedHost(hostHeader: string | undefined, ownName: string = machineHostname()): boolean {
+  if (!hostHeader) return false;
+  let host: string;
+  try {
+    host = new URL(`http://${hostHeader}`).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (isIP(host)) return true;
+  const own = ownName.toLowerCase();
+  return host === 'localhost' || host === own || host === `${own}.local`;
 }
 
 function formatEvent(event: StreamEvent, data: unknown): string {

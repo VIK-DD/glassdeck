@@ -10,7 +10,8 @@ const PIN_LENGTH = 6;
 
 const FEEDBACK_TEXT: Record<PairingFeedback, string> = {
   'wrong-pin': 'Wrong PIN. Try again.',
-  'pin-reset': 'Too many attempts. Use the new PIN shown on your PC.',
+  'pin-reset': 'Too many attempts. Wait a moment, then use the new PIN shown on your PC.',
+  'pin-locked': 'Pairing is paused after too many wrong PINs. Try again shortly, or press Reset pairing on your PC.',
   unreachable: 'Can’t reach your PC. Check that both are on the same Wi-Fi.',
 };
 

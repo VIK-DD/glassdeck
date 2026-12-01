@@ -5,7 +5,7 @@ import type { AudioInfo, MediaInfo, ObsInfo, SystemInfo } from './pc';
 
 export type ConnectionStatus = 'connecting' | 'unpaired' | 'online' | 'offline';
 export type LaunchStatus = 'launching' | 'done' | 'failed';
-export type PairingFeedback = 'wrong-pin' | 'pin-reset' | 'unreachable';
+export type PairingFeedback = 'wrong-pin' | 'pin-reset' | 'pin-locked' | 'unreachable';
 
 /** Samples kept for the System page charts (one per second). */
 export const HISTORY_LENGTH = 60;

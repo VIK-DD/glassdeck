@@ -128,8 +128,9 @@ export function createDeckClient(): DeckClient {
           return;
         }
         const body: unknown = await response.json().catch(() => null);
-        const reset = typeof body === 'object' && body !== null && (body as { error?: unknown }).error === 'pin-reset';
-        store.dispatch({ type: 'pairing/rejected', feedback: reset ? 'pin-reset' : 'wrong-pin' });
+        const error = typeof body === 'object' && body !== null ? (body as { error?: unknown }).error : undefined;
+        const feedback = error === 'pin-reset' || error === 'pin-locked' ? error : 'wrong-pin';
+        store.dispatch({ type: 'pairing/rejected', feedback });
       } catch {
         store.dispatch({ type: 'pairing/rejected', feedback: 'unreachable' });
       }
