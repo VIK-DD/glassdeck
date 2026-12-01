@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Nothing here writes to the repository.
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Typecheck, test, build (TypeScript)
+    runs-on: ubuntu-latest
+    env:
+      # Tests and builds never start Electron, so skip the ~100 MB binary.
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck (web app)
+        run: npm run typecheck
+
+      - name: Compile the Electron host
+        run: npm run electron:compile
+
+      - name: Tests
+        run: npm test
+
+      - name: Build the phone and config pages
+        run: npx vite build
+
+  helper:
+    name: Build the Windows helper (.NET)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Make sure the .NET 10 SDK is there
+        shell: pwsh
+        run: |
+          if (-not (dotnet --list-sdks | Select-String '^10\.')) {
+            Invoke-WebRequest https://dot.net/v1/dotnet-install.ps1 -OutFile dotnet-install.ps1
+            ./dotnet-install.ps1 -Channel 10.0 -InstallDir "$env:ProgramFiles\dotnet"
+          }
+          dotnet --list-sdks
+
+      - name: Build
+        run: dotnet build helper/Glassdeck.Helper.csproj -c Release --nologo
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      # Everything here is a dev/build dependency except React, so audit them all.
+      - name: npm audit
+        run: npm audit --audit-level=high

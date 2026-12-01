@@ -10,6 +10,7 @@ Glassdeck turns a spare Android phone into a **touch control center** that sits 
 monitors. See what's playing, mix every app's volume, mute your mic, clip your game and watch
 your GPU — all without alt-tabbing, leaving your game or reaching for the mouse.
 
+[![CI](https://img.shields.io/github/actions/workflow/status/VIK-DD/glassdeck/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/VIK-DD/glassdeck/actions/workflows/ci.yml)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)](#-get-it)
 [![Android](https://img.shields.io/badge/Android-8%2B%20·%20Chrome-3DDC84?style=for-the-badge&logo=android&logoColor=white)](#-get-it)
 [![Electron](https://img.shields.io/badge/Electron-44-47848F?style=for-the-badge&logo=electron&logoColor=white)](https://www.electronjs.org/)
