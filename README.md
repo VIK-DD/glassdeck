@@ -187,6 +187,6 @@ Glassdeck lets a phone control your PC, so the server is strict about who can as
 
 <br/>
 
-Made to be calm, glanceable, and yours · Made in Moldova 🇲🇩
+**Calm, capable and yours** · Made in Moldova 🇲🇩
 
 </div>
