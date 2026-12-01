@@ -11,7 +11,7 @@ npm install
 npm run desktop        # build everything (web, Electron host, Windows helper) and start Glassdeck
 ```
 
-Building needs Node.js 20+ and the .NET 10 SDK. See the README for pairing a phone and enabling OBS.
+Building needs Node.js 20.19+ (or 22.12+) and the .NET 10 SDK. See the README for pairing a phone and enabling OBS.
 
 Development:
 

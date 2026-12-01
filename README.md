@@ -68,7 +68,7 @@ your GPU — all without alt-tabbing, leaving your game or reaching for the mous
 
 ## 📥 Get it
 
-You need **Node.js 20+** and the **.NET 10 SDK** (for the small Windows helper that talks to the audio and media APIs).
+You need **Node.js 20.19+** (or 22.12+) and the **.NET 10 SDK** (for the small Windows helper that talks to the audio and media APIs).
 
 ```bash
 git clone https://github.com/VIK-DD/glassdeck.git
